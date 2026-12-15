@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"email": "bob@unimart.test", "password": "wrong-password-1"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 429', () => pm.response.to.have.status(429));
+      pm.test('Retry-After present', () => pm.response.to.have.header('Retry-After'));
+    language: text/javascript
+order: 22000

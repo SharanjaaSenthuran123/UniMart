@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"name":"Mallory","email":"{{newEmail}}","password":"{{newPassword}}","role":"admin"}'
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set('newEmail', `mallory${Date.now()}@unimart.test`);
+      pm.collectionVariables.set('newPassword', `Pm-${Date.now()}-test`);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201', () => pm.response.to.have.status(201));
+      pm.test('Role is customer, not admin', () => pm.expect(pm.response.json().user.role).to.eql('customer'));
+      pm.test('No password or hash returned', () => pm.expect(pm.response.text()).to.not.match(/password|\$2b\$/i));
+    language: text/javascript
+order: 1000

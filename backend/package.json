@@ -11,13 +11,20 @@
     "start": "node src/server.js",
     "db:init": "node src/database/init.js",
     "db:seed": "node src/database/seed.js",
-    "db:reset": "node src/database/reset.js"
+    "db:reset": "node src/database/reset.js",
+    "cert": "node scripts/make-cert.js",
+    "events": "node scripts/show-events.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
     "better-sqlite3": "^12.11.1",
     "dotenv": "^17.4.2",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.19.0",
     "helmet": "^8.3.1"
+  },
+  "devDependencies": {
+    "selfsigned": "^5.5.0"
   }
 }

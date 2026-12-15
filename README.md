@@ -10,7 +10,8 @@ Node.js 22.12 or newer.
 cd backend
 npm install
 cp .env.example .env    # Windows: copy .env.example .env
-# fill in the three SEED_*_PASSWORD values in .env
+# fill in SESSION_SECRET and the three SEED_*_PASSWORD values in .env
+npm run cert
 npm run db:init
 npm run db:seed
 npm run dev
@@ -22,7 +23,7 @@ cd frontend
 npm install
 npm run dev
 ```
-Open http://localhost:5173
+Open https://localhost:5173 and accept the self-signed certificate warning (development only).
 
 ## Demo accounts (development only)
 | Email | Role | Password |
@@ -32,3 +33,14 @@ Open http://localhost:5173
 | bob@unimart.test | customer | `SEED_CUSTOMER2_PASSWORD` |
 
 `npm run db:reset` deletes the database and seeds it again. Stop the backend first.
+
+## Security tests
+Import `documentation/unimart-auth.postman_collection.json` into Postman.
+Turn off Settings > General > SSL certificate verification (turn it on again afterwards).
+Enter the seed passwords in the collection variables (do not commit an export containing them).
+Restart the backend, then run the whole collection in order. `npm run events` shows the security log.
+
+## Known limitations
+- Sessions and login locks are kept in memory and reset when the backend restarts.
+- Registration refuses an email that is already in use, which reveals that it exists. Rate limiting slows this down.
+- The certificate is self-signed and for local development only.

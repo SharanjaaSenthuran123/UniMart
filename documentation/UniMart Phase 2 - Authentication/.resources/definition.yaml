@@ -1,0 +1,11 @@
+$kind: collection
+description: ""
+variables:
+  baseUrl: https://localhost:3000
+  adminPassword: ""
+  alicePassword: ""
+  bobPassword: ""
+  newEmail: ""
+  newPassword: ""
+  oldSid: ""
+  currentSid: ""

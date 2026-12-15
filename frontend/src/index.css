@@ -3,3 +3,11 @@ body { margin: 0; font-family: system-ui, sans-serif; background: #fafafa; color
 .navbar { padding: 1rem; background: #fff; border-bottom: 1px solid #e5e5e5; }
 .brand { color: #1d4ed8; font-weight: 700; text-decoration: none; }
 .container { max-width: 960px; margin: 0 auto; padding: 1rem; }
+.navbar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.spacer { flex: 1; }
+a { color: #1d4ed8; }
+.form { display: grid; gap: 0.75rem; max-width: 360px; }
+label { display: grid; gap: 0.25rem; }
+input { padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; font: inherit; }
+button { padding: 0.5rem 1rem; border: 0; border-radius: 4px; background: #1d4ed8; color: #fff; font: inherit; cursor: pointer; }
+.error { color: #b91c1c; margin: 0; }
