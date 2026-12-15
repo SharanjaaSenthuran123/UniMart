@@ -43,3 +43,13 @@ CREATE TABLE IF NOT EXISTS order_items (
 ) STRICT;
 
 CREATE INDEX IF NOT EXISTS idx_order_items_product ON order_items(product_id);
+
+-- Audit trail (T16). Never store passwords or session IDs here.
+CREATE TABLE IF NOT EXISTS security_events (
+  id         INTEGER PRIMARY KEY,
+  event_type TEXT NOT NULL,
+  user_id    INTEGER,
+  ip         TEXT,
+  detail     TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+) STRICT;

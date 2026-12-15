@@ -9,5 +9,12 @@ dotenv.config({ path: path.join(backendDir, '.env'), quiet: true });
 
 export const config = {
   port: Number(process.env.PORT) || 3000,
+  sessionSecret: process.env.SESSION_SECRET || '',
+  sessionIdleMs: (Number(process.env.SESSION_IDLE_MINUTES) || 15) * 60 * 1000,
+  sessionMaxMs: (Number(process.env.SESSION_MAX_HOURS) || 2) * 60 * 60 * 1000,
+  // Only these web origins may send state-changing requests (CSRF protection).
+  allowedOrigins: ['https://localhost:5173', 'https://localhost:3000', 'https://127.0.0.1:3000'],
+  tlsKeyFile: path.join(backendDir, 'certs', 'key.pem'),
+  tlsCertFile: path.join(backendDir, 'certs', 'cert.pem'),
   databaseFile: path.resolve(backendDir, process.env.DATABASE_FILE || './data/unimart.db'),
 };

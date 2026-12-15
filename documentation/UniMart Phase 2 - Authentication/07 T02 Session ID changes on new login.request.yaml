@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"email": "alice@unimart.test", "password": "{{alicePassword}}"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const c = pm.response.headers.filter(h => h.key.toLowerCase() === 'set-cookie').map(h => h.value).find(v => v.startsWith('unimart.sid='));
+      const sid = c && c.split(';')[0];
+      pm.test('New session ID', () => pm.expect(sid).to.be.a('string').and.not.eql(pm.collectionVariables.get('oldSid')));
+      pm.collectionVariables.set('currentSid', sid);
+    language: text/javascript
+order: 7000

@@ -1,0 +1,7 @@
+# Use this workspace to collaborate
+workspace:
+  id: eb9a8221-aab3-4b47-8cbb-28994a6bd445
+
+localResources:
+  collections:
+    - ../UniMart Phase 2 - Authentication
