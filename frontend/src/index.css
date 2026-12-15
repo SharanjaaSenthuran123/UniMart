@@ -1,0 +1,5 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #fafafa; color: #1a1a1a; }
+.navbar { padding: 1rem; background: #fff; border-bottom: 1px solid #e5e5e5; }
+.brand { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+.container { max-width: 960px; margin: 0 auto; padding: 1rem; }
