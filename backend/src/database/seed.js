@@ -46,6 +46,9 @@ const products = [
   ['Backpack', 'Water resistant, fits a 15 inch laptop', 675000, 20],
 ];
 
+// Hidden from customers. If it ever shows up in search results, the filter was bypassed.
+const HIDDEN_PRODUCT = ['Hidden Test Item', 'Inactive product used in security tests', 100, 0];
+
 const insertUser = db.prepare(
   'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',
 );
@@ -65,6 +68,9 @@ db.transaction(() => {
   const userIds = users.map((u) => insertUser.run(...u).lastInsertRowid);
   const productIds = products.map((p) => insertProduct.run(...p).lastInsertRowid);
 
+  const hiddenId = insertProduct.run(...HIDDEN_PRODUCT).lastInsertRowid;
+  db.prepare('UPDATE products SET is_active = 0 WHERE id = ?').run(hiddenId);
+
   // One order each for Alice and Bob, used later to test order ownership (MC-03).
   [
     [userIds[1], 0, 2],
@@ -77,4 +83,4 @@ db.transaction(() => {
   });
 })();
 
-console.log('Seeded 3 users, 6 products and 2 orders.');
+console.log('Seeded 3 users, 6 products (plus 1 hidden) and 2 orders.');

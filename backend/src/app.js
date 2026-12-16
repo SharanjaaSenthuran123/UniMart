@@ -6,6 +6,7 @@ import { sessionMiddleware } from './middleware/session.js';
 import adminRoutes from './routes/admin.js';
 import authRoutes from './routes/auth.js';
 import healthRoutes from './routes/health.js';
+import productRoutes from './routes/products.js';
 
 export const app = express();
 
@@ -18,6 +19,7 @@ app.use(sessionMiddleware());
 
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/products', productRoutes);
 app.use('/api/admin', adminRoutes);
 
 app.use(notFound);

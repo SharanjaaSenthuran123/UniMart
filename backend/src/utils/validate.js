@@ -16,3 +16,14 @@ export function cleanName(value) {
 export function isAcceptablePassword(value) {
   return typeof value === 'string' && value.length >= 10 && Buffer.byteLength(value) <= 72;
 }
+
+export const MAX_SEARCH_LENGTH = 100;
+
+// Returns the trimmed search text ('' means "show everything"), or null if invalid.
+export function cleanSearch(value) {
+  if (value === undefined) return '';
+  // ?q=a&q=b arrives as an array, so the type is checked first.
+  if (typeof value !== 'string' || value.length > MAX_SEARCH_LENGTH) return null;
+  if (/\p{Cc}/u.test(value)) return null; // control characters, such as a null byte
+  return value.trim();
+}
