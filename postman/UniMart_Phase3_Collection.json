@@ -1,0 +1,1213 @@
+{
+ "info": {
+  "name": "UniMart Phase 3 - Cart, Checkout, Orders",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "item": [
+  {
+   "name": "00 Setup",
+   "item": [
+    {
+     "name": "Register Customer A",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/auth/register",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"name\":\"Customer A\",\"email\":\"{{emailA}}\",\"password\":\"{{testPassword}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.environment.set('emailA', `custa.${Date.now()}@unimart.test`);",
+         "pm.environment.set('testPassword', 'Pw-' + pm.variables.replaceIn('{{$guid}}'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Register Customer B",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/auth/register",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"name\":\"Customer B\",\"email\":\"{{emailB}}\",\"password\":\"{{testPassword}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.environment.set('emailB', `custb.${Date.now()}@unimart.test`);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Log in as Customer A",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/auth/login",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\":\"{{emailA}}\",\"password\":\"{{testPassword}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Pick two products",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/products",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "const j = pm.response.json();",
+         "const p = j.products.filter(x => x.stock >= 12);",
+         "pm.test('two products with stock', () => { pm.expect(p.length).to.be.at.least(2); });",
+         "pm.environment.set('productId', p[0].id);",
+         "pm.environment.set('productId2', p[1].id);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "A Add to cart",
+   "item": [
+    {
+     "name": "Add to cart",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"productId\": {{productId}}, \"quantity\": 2}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));",
+         "const j = pm.response.json();",
+         "pm.test('item added', () => { pm.expect(j.items[0].product_id).to.eql(pm.environment.get('productId')); pm.expect(j.items[0].quantity).to.eql(2); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "B Update cart",
+   "item": [
+    {
+     "name": "Change quantity to 3",
+     "request": {
+      "method": "PUT",
+      "url": "{{baseUrl}}/api/cart/items/{{productId}}",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"quantity\": 3}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "const j = pm.response.json();",
+         "const i = j.items[0];",
+         "pm.test('quantity and subtotal updated', () => { pm.expect(i.quantity).to.eql(3); pm.expect(i.subtotal_cents).to.eql(3 * i.unit_price_cents); pm.expect(j.total_cents).to.eql(i.subtotal_cents); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "C Remove from cart",
+   "item": [
+    {
+     "name": "Add second product",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"productId\": {{productId2}}, \"quantity\": 1}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Remove it",
+     "request": {
+      "method": "DELETE",
+      "url": "{{baseUrl}}/api/cart/items/{{productId2}}",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "const j = pm.response.json();",
+         "pm.test('item gone', () => { pm.expect(j.items.map(i => i.product_id)).to.not.include(pm.environment.get('productId2')); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "D Checkout",
+   "item": [
+    {
+     "name": "Valid checkout",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/orders/checkout",
+      "header": [
+       {
+        "key": "Idempotency-Key",
+        "value": "{{keyD}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));",
+         "const j = pm.response.json();",
+         "pm.test('order created with unique reference', () => { pm.expect(j.order.order_ref).to.match(/^UM-[0-9a-f-]{36}$/); pm.expect(j.replayed).to.eql(false); });",
+         "pm.environment.set('orderIdA', j.order.id);",
+         "pm.environment.set('orderRefA', j.order.order_ref);"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.environment.set('keyD', pm.variables.replaceIn('{{$guid}}'));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "E Price tampering (CRITICAL)",
+   "item": [
+    {
+     "name": "Read real price",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/products/{{productId}}",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "const j = pm.response.json();",
+         "pm.environment.set('stockBefore', j.product.stock);",
+         "pm.environment.set('price', j.product.price_cents);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Add to cart",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"productId\": {{productId}}, \"quantity\": 2}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Checkout with forged price and total",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/orders/checkout",
+      "header": [
+       {
+        "key": "Idempotency-Key",
+        "value": "{{keyE}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"total_cents\": 1, \"price\": 1, \"customerId\": 1, \"items\": [{\"productId\": {{productId}}, \"unit_price_cents\": 1, \"quantity\": 500}]}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));",
+         "const j = pm.response.json();",
+         "pm.test('forged values ignored', () => { pm.expect(j.order.total_cents).to.eql(2 * pm.environment.get('price')); pm.expect(j.order.items[0].unit_price_cents).to.eql(pm.environment.get('price')); pm.expect(j.order.items[0].quantity).to.eql(2); });"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.environment.set('keyE', pm.variables.replaceIn('{{$guid}}'));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "F Invalid input",
+   "item": [
+    {
+     "name": "Add quantity 0",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"productId\": {{productId}}, \"quantity\": 0}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 400', () => pm.response.to.have.status(400));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Add quantity -1",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"productId\": {{productId}}, \"quantity\": -1}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 400', () => pm.response.to.have.status(400));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Add quantity 1000000",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"productId\": {{productId}}, \"quantity\": 1000000}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 400', () => pm.response.to.have.status(400));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Add quantity 1.5",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"productId\": {{productId}}, \"quantity\": 1.5}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 400', () => pm.response.to.have.status(400));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Add quantity \"2\"",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"productId\": {{productId}}, \"quantity\": \"2\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 400', () => pm.response.to.have.status(400));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Update to quantity 0",
+     "request": {
+      "method": "PUT",
+      "url": "{{baseUrl}}/api/cart/items/{{productId}}",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"quantity\": 0}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 400', () => pm.response.to.have.status(400));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Unknown product id",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"productId\": 999999999, \"quantity\": 1}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', () => pm.response.to.have.status(404));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Malformed product id",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"productId\": \"abc\", \"quantity\": 1}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 400', () => pm.response.to.have.status(400));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Checkout with empty cart",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/orders/checkout",
+      "header": [
+       {
+        "key": "Idempotency-Key",
+        "value": "{{keyF}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 400', () => pm.response.to.have.status(400));"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.environment.set('keyF', pm.variables.replaceIn('{{$guid}}'));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "G Unauthenticated",
+   "item": [
+    {
+     "name": "Log out",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/auth/logout",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Checkout while logged out",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/orders/checkout",
+      "header": [
+       {
+        "key": "Idempotency-Key",
+        "value": "{{keyG}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 401', () => pm.response.to.have.status(401));"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.environment.set('keyG', pm.variables.replaceIn('{{$guid}}'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "History while logged out",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/orders",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 401', () => pm.response.to.have.status(401));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Cart while logged out",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/cart",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 401', () => pm.response.to.have.status(401));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Log in as Customer A",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/auth/login",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\":\"{{emailA}}\",\"password\":\"{{testPassword}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "I Duplicate checkout (CRITICAL)",
+   "item": [
+    {
+     "name": "Stock before",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/products/{{productId}}",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "const j = pm.response.json();",
+         "pm.environment.set('stockBefore', j.product.stock);",
+         "pm.environment.set('price', j.product.price_cents);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Add to cart",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/cart/items",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"productId\": {{productId}}, \"quantity\": 2}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Count orders before",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/orders",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "const j = pm.response.json();",
+         "pm.environment.set('countBefore', j.orders.length);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "First submission",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/orders/checkout",
+      "header": [
+       {
+        "key": "Idempotency-Key",
+        "value": "{{keyI}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', () => pm.response.to.have.status(201));",
+         "const j = pm.response.json();",
+         "pm.environment.set('orderIdI', j.order.id);"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.environment.set('keyI', pm.variables.replaceIn('{{$guid}}'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Same key replayed",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/orders/checkout",
+      "header": [
+       {
+        "key": "Idempotency-Key",
+        "value": "{{keyI}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "const j = pm.response.json();",
+         "pm.test('same order returned', () => { pm.expect(j.order.id).to.eql(pm.environment.get('orderIdI')); pm.expect(j.replayed).to.eql(true); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Stock after",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/products/{{productId}}",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "const j = pm.response.json();",
+         "pm.test('stock reduced by exactly 2', () => { pm.expect(j.product.stock).to.eql(pm.environment.get('stockBefore') - 2); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Only one new order",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/orders",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "const j = pm.response.json();",
+         "pm.test('one new order', () => { pm.expect(j.orders.length).to.eql(pm.environment.get('countBefore') + 1); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "H Order ownership (CRITICAL)",
+   "item": [
+    {
+     "name": "Log out",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/auth/logout",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Log in as Customer B",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/auth/login",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\":\"{{emailB}}\",\"password\":\"{{testPassword}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "B requests A's order",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/orders/{{orderIdA}}",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', () => pm.response.to.have.status(404));",
+         "pm.test('no data leaked', () => { pm.expect(pm.response.text()).to.not.include(pm.environment.get('orderRefA')); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "J Order history",
+   "item": [
+    {
+     "name": "B does not see A's orders",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/orders?customerId=1",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "const j = pm.response.json();",
+         "pm.test('B history is empty', () => { pm.expect(j.orders).to.eql([]); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Log out",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/auth/logout",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Log in as Customer A",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/auth/login",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\":\"{{emailA}}\",\"password\":\"{{testPassword}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "A sees own orders",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/orders",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));",
+         "const j = pm.response.json();",
+         "pm.test('own orders listed', () => { const ids = j.orders.map(o => o.id); pm.expect(ids).to.include(pm.environment.get('orderIdA')); pm.expect(ids).to.include(pm.environment.get('orderIdI')); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "A opens own order",
+     "request": {
+      "method": "GET",
+      "url": "{{baseUrl}}/api/orders/{{orderIdA}}",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Log out",
+     "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/api/auth/logout",
+      "header": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

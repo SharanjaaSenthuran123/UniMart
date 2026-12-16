@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api.js';
+import AddToCart from '../components/AddToCart.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import { formatPrice, isValidProductId, stockInfo } from '../format.js';
 
@@ -49,6 +50,7 @@ export default function ProductDetail() {
           <h1>{product.name}</h1>
           <p className="detail-price">{formatPrice(product.price_cents)}</p>
           <span className={`badge badge-${stock.level}`}>{stock.label}</span>
+          {product.stock > 0 && <AddToCart productId={product.id} />}
           <p className="detail-description">{product.description || 'No description yet.'}</p>
         </div>
       </article>

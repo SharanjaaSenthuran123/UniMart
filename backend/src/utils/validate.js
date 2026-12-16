@@ -54,3 +54,8 @@ export function cleanProductId(value) {
   return typeof value === 'string' && /^[1-9]\d{0,8}$/.test(value) ? Number(value) : null;
 }
 
+// Matches the CHECK on cart_items and order_items.
+export const MAX_QUANTITY = 20;
+// A real JSON whole number only: "2", 1.5, 0 and -1 are all refused.
+export const cleanQuantity = (value) =>
+  Number.isInteger(value) && value >= 1 && value <= MAX_QUANTITY ? value : null;

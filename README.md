@@ -71,3 +71,8 @@ Phase 2 tests: see `postman/PHASE2_POSTMAN_GUIDE.md` (collection and environment
 - The certificate is self-signed and for local development only.
 - Product pictures are bundled SVG files named in the `products.image_file` column. Uploading pictures comes with admin product management.
 - Search has no pagination yet (the first 50 matches are returned).
+
+## Phase 3: cart, checkout and orders
+Pages: `/cart`, `/checkout`, `/orders`, `/orders/:id` (customers only). Payment is simulated. Prices and totals are calculated on the server, and `Idempotency-Key` prevents duplicate orders.
+Upgrading: keep `backend/.env`, `backend/certs/` and `backend/data/`, then run `npm run db:migrate` in `backend` (also runs on server start).
+Testing: see `postman/PHASE3_POSTMAN_GUIDE.md`.

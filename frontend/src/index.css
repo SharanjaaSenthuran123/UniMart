@@ -68,3 +68,12 @@ button.secondary:hover { background: #cbd5e1; }
   .product-card { transition: none; }
   .product-card:hover { transform: none; }
 }
+
+/* Cart, checkout, orders */
+.line { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid #e5e5e5; }
+.line > :first-child { flex: 1; min-width: 10rem; }
+.total { font-size: 1.3rem; font-weight: 700; text-align: right; }
+.order { margin-bottom: 1rem; }
+.order h2 { overflow-wrap: anywhere; }
+select { padding: 0.4rem; font: inherit; }
+button:disabled { opacity: 0.6; cursor: wait; }
