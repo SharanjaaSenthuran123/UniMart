@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import https from 'node:https';
+// Must come first: updates an older database before any code reads from it.
+import './database/migrate.js';
 import { app } from './app.js';
 import { config } from './config/env.js';
 

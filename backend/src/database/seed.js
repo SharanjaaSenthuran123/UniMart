@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import '../config/env.js';
+import './migrate.js';
 import { db } from './db.js';
+import { IMAGE_BY_NAME } from './sampleProducts.js';
 
 const BCRYPT_COST = 12;
 
@@ -53,7 +55,7 @@ const insertUser = db.prepare(
   'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',
 );
 const insertProduct = db.prepare(
-  'INSERT INTO products (name, description, price_cents, stock) VALUES (?, ?, ?, ?)',
+  'INSERT INTO products (name, description, price_cents, stock, image_file) VALUES (?, ?, ?, ?, ?)',
 );
 const insertOrder = db.prepare(
   'INSERT INTO orders (order_ref, user_id, idempotency_key, total_cents) VALUES (?, ?, ?, ?)',
@@ -66,9 +68,9 @@ const insertItem = db.prepare(
 // All or nothing: a failure part way through leaves the database empty.
 db.transaction(() => {
   const userIds = users.map((u) => insertUser.run(...u).lastInsertRowid);
-  const productIds = products.map((p) => insertProduct.run(...p).lastInsertRowid);
+  const productIds = products.map((p) => insertProduct.run(...p, IMAGE_BY_NAME[p[0]] ?? null).lastInsertRowid);
 
-  const hiddenId = insertProduct.run(...HIDDEN_PRODUCT).lastInsertRowid;
+  const hiddenId = insertProduct.run(...HIDDEN_PRODUCT, null).lastInsertRowid;
   db.prepare('UPDATE products SET is_active = 0 WHERE id = ?').run(hiddenId);
 
   // One order each for Alice and Bob, used later to test order ownership (MC-03).
@@ -84,3 +86,6 @@ db.transaction(() => {
 })();
 
 console.log('Seeded 3 users, 6 products (plus 1 hidden) and 2 orders.');
+
+// Phase 2: more sample products with pictures (added after the originals, so earlier IDs do not change).
+await import('./seedProducts.js');

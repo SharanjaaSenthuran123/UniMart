@@ -1,0 +1,1409 @@
+{
+  "info": {
+    "name": "UniMart Phase 2 - Product Catalogue, Search and Security",
+    "description": "Tests for GET /api/products, GET /api/products/:id and GET /api/product-images/:file. Run the folders in order with the Collection Runner. Read postman/PHASE2_POSTMAN_GUIDE.md first.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:3000"
+    },
+    {
+      "key": "productId",
+      "value": "1"
+    },
+    {
+      "key": "hiddenProductId",
+      "value": "7"
+    },
+    {
+      "key": "missingProductId",
+      "value": "999999"
+    },
+    {
+      "key": "catalogueCount",
+      "value": ""
+    },
+    {
+      "key": "notFoundBody",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0 Check the backend is running",
+      "description": "Run this first. If it fails, the backend is not running or the baseUrl is wrong.",
+      "item": [
+        {
+          "name": "0.1 Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "description": "Expected: 200 and {\"status\":\"ok\",\"database\":\"ok\"}."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Backend and database are OK', () => pm.expect(pm.response.json()).to.eql({ status: 'ok', database: 'ok' }));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A Normal product listing",
+      "description": "Positive tests: the catalogue, one product and one product picture.",
+      "item": [
+        {
+          "name": "A1 List all products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "GET /api/products with no search. Expected: 200 and a \"products\" array with every ACTIVE product (at least 6)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON, not HTML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('nosniff header is set', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "const body = pm.response.json();",
+                  "pm.test('Response contains a products array with at least 6 products', () => {",
+                  "  pm.expect(body.products).to.be.an('array');",
+                  "  pm.expect(body.products.length).to.be.at.least(6);",
+                  "});",
+                  "pm.test('count matches the number of products', () => pm.expect(body.count).to.eql(body.products.length));",
+                  "pm.test('Every product has the expected fields and types', () => {",
+                  "  body.products.forEach((p) => {",
+                  "    pm.expect(p.id).to.be.a('number');",
+                  "    pm.expect(p.name).to.be.a('string').and.not.empty;",
+                  "    pm.expect(p.description).to.be.a('string');",
+                  "    pm.expect(p.price_cents).to.be.a('number').and.above(0);",
+                  "    pm.expect(Number.isInteger(p.price_cents)).to.be.true;",
+                  "    pm.expect(p.stock).to.be.a('number').and.at.least(0);",
+                  "    pm.expect(p.image_url === null || /^\\/api\\/product-images\\/[a-z0-9][a-z0-9.-]*$/.test(p.image_url)).to.be.true;",
+                  "  });",
+                  "});",
+                  "pm.test('Inactive product and internal fields are not exposed', () => {",
+                  "  pm.expect(body.products.map((p) => p.name)).to.not.include('Hidden Test Item');",
+                  "  pm.expect(pm.response.text()).to.not.match(/is_active|image_file|password/);",
+                  "});",
+                  "pm.test('X-Powered-By header is not sent', () => pm.expect(pm.response.headers.has('X-Powered-By')).to.be.false);",
+                  "// Remember values for later requests.",
+                  "pm.collectionVariables.set('catalogueCount', String(body.products.length));",
+                  "const notebook = body.products.find((p) => p.name === 'Notebook A5');",
+                  "if (notebook) pm.collectionVariables.set('productId', String(notebook.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2 Product details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "GET /api/products/{{productId}}. Expected: 200 and one \"product\" object (the id was saved by request A1)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON, not HTML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('nosniff header is set', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "const p = pm.response.json().product;",
+                  "pm.test('Returns the product that was asked for', () => {",
+                  "  pm.expect(String(p.id)).to.eql(pm.collectionVariables.get('productId'));",
+                  "  pm.expect(p.name).to.eql('Notebook A5');",
+                  "});",
+                  "pm.test('Has name, description, price, stock and image', () => {",
+                  "  pm.expect(p).to.have.all.keys('id', 'name', 'description', 'price_cents', 'stock', 'image_url');",
+                  "  pm.expect(p.image_url).to.match(/^\\/api\\/product-images\\//);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A3 Product picture is served safely",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/product-images/notebook-a5.svg",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "product-images",
+                "notebook-a5.svg"
+              ]
+            },
+            "description": "GET /api/product-images/notebook-a5.svg. Expected: 200, an SVG image, with a strict Content-Security-Policy so the file cannot run scripts."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Content-Type is an SVG image', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('image/svg+xml'));",
+                  "pm.test('Strict Content-Security-Policy is set', () => pm.expect(pm.response.headers.get('Content-Security-Policy')).to.include(\"default-src 'none'\"));",
+                  "pm.test('nosniff header is set', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "pm.test('The picture contains no script', () => pm.expect(pm.response.text()).to.not.match(/<script|onload=|javascript:/i));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "B Normal product search",
+      "description": "Positive tests. Search looks at the product name and description, ignores upper or lower case, and trims spaces.",
+      "item": [
+        {
+          "name": "B1 Search for an existing product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q=calculator",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "calculator"
+                }
+              ]
+            },
+            "description": "GET /api/products?q=calculator. Expected: 200 and exactly \"Scientific Calculator\"."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const names = pm.response.json().products.map((p) => p.name);",
+                  "pm.test('Finds the Scientific Calculator and nothing else', () => pm.expect(names).to.eql(['Scientific Calculator']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B2 Search ignores upper or lower case and matches part of a name",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q=NOTE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "NOTE"
+                }
+              ]
+            },
+            "description": "GET /api/products?q=NOTE. Expected: 200 and a list that includes \"Notebook A5\"."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const products = pm.response.json().products;",
+                  "pm.test('Includes Notebook A5', () => pm.expect(products.map((p) => p.name)).to.include('Notebook A5'));",
+                  "pm.test('Every result really contains \"note\"', () => products.forEach((p) => pm.expect((p.name + ' ' + p.description).toLowerCase()).to.include('note')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B3 Spaces around the search are trimmed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q=%20%20pen%20%20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "%20%20pen%20%20"
+                }
+              ]
+            },
+            "description": "GET /api/products?q=%20%20pen%20%20 (two spaces, \"pen\", two spaces). Expected: 200 and \"Gel Pen Set\" is found."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Finds Gel Pen Set', () => pm.expect(pm.response.json().products.map((p) => p.name)).to.include('Gel Pen Set'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B4 Search with no match",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q=zzzznomatch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "zzzznomatch"
+                }
+              ]
+            },
+            "description": "GET /api/products?q=zzzznomatch. Expected: 200 and an empty list (not an error)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Empty list', () => pm.expect(pm.response.json()).to.eql({ count: 0, products: [] }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B5 Percent sign is searched as plain text",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q=%25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "%25"
+                }
+              ]
+            },
+            "description": "GET /api/products?q=%25 (a single % sign). In SQL LIKE, % means \"anything\", but here it must be treated as a normal character. Expected: 200 and an empty list."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('% did not act as a wildcard (no products returned)', () => pm.expect(pm.response.json().products).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "C Empty search",
+      "description": "Behaviour chosen for UniMart: an empty (or spaces-only) search is NOT an error. It shows the whole catalogue, like opening the shop page.",
+      "item": [
+        {
+          "name": "C1 Empty search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "GET /api/products?q= . Expected: 200 and the full catalogue (same number of products as request A1)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns the whole catalogue', () => pm.expect(String(pm.response.json().products.length)).to.eql(pm.collectionVariables.get('catalogueCount')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C2 Spaces-only search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q=%20%20%20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "%20%20%20"
+                }
+              ]
+            },
+            "description": "GET /api/products?q=%20%20%20 . Expected: 200 and the full catalogue."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns the whole catalogue', () => pm.expect(String(pm.response.json().products.length)).to.eql(pm.collectionVariables.get('catalogueCount')));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "D SQL injection tests",
+      "description": "Security tests. The attacker text must be treated as plain search text and never as SQL.",
+      "item": [
+        {
+          "name": "D1 SQL injection: ' OR 1=1 --",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q=' OR 1=1 --",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "' OR 1=1 --"
+                }
+              ]
+            },
+            "description": "q = ' OR 1=1 -- . If vulnerable, ALL products would be returned. Expected: 200 and an empty list."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 (handled safely, no server error)', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('No products returned: the text was searched literally', () => pm.expect(body.products).to.have.lengthOf(0));",
+                  "pm.test('Not the whole catalogue (the query was not bypassed)', () => pm.expect(String(body.products.length)).to.not.eql(pm.collectionVariables.get('catalogueCount')));",
+                  "pm.test('No SQL error, password hash or user data in the response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax error|SQLITE_|password|\\$2b\\$|@unimart|stack/i));",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D2 SQL injection: UNION SELECT from users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q=' UNION SELECT id,email,password_hash,role,created_at,0 FROM users --",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "' UNION SELECT id,email,password_hash,role,created_at,0 FROM users --"
+                }
+              ]
+            },
+            "description": "q = ' UNION SELECT id,email,password_hash,role,created_at,0 FROM users -- . If vulnerable, emails or password hashes would appear. Expected: 200, empty list, no user data."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 (handled safely, no server error)', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('No products returned: the text was searched literally', () => pm.expect(body.products).to.have.lengthOf(0));",
+                  "pm.test('Not the whole catalogue (the query was not bypassed)', () => pm.expect(String(body.products.length)).to.not.eql(pm.collectionVariables.get('catalogueCount')));",
+                  "pm.test('No SQL error, password hash or user data in the response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax error|SQLITE_|password|\\$2b\\$|@unimart|stack/i));",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D3 SQL injection: DROP TABLE",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q='; DROP TABLE products; --",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "'; DROP TABLE products; --"
+                }
+              ]
+            },
+            "description": "q = '; DROP TABLE products; -- . Expected: 200 and an empty list. The next request checks the table still exists."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 (handled safely, no server error)', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('No products returned: the text was searched literally', () => pm.expect(body.products).to.have.lengthOf(0));",
+                  "pm.test('Not the whole catalogue (the query was not bypassed)', () => pm.expect(String(body.products.length)).to.not.eql(pm.collectionVariables.get('catalogueCount')));",
+                  "pm.test('No SQL error, password hash or user data in the response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax error|SQLITE_|password|\\$2b\\$|@unimart|stack/i));",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D4 Products table is still intact",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "GET /api/products. Expected: 200 and the same number of products as at the start."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Catalogue is unchanged after the attacks', () => pm.expect(String(pm.response.json().products.length)).to.eql(pm.collectionVariables.get('catalogueCount')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D5 SQL injection in the product id: 1 OR 1=1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/1 OR 1=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "1 OR 1=1"
+              ]
+            },
+            "description": "GET /api/products/1 OR 1=1 . The id must be digits only. Expected: 400 {\"error\":\"Invalid product id\"} and no product data."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Rejected as an invalid id', () => pm.expect(pm.response.json()).to.eql({ error: 'Invalid product id' }));",
+                  "pm.test('No SQL error, password hash or user data in the response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax error|SQLITE_|password|\\$2b\\$|@unimart|stack/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D6 SQL injection in the product id: 1; DROP TABLE",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/1; DROP TABLE products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "1; DROP TABLE products"
+              ]
+            },
+            "description": "GET /api/products/1; DROP TABLE products . Expected: 400 {\"error\":\"Invalid product id\"}."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Rejected as an invalid id', () => pm.expect(pm.response.json()).to.eql({ error: 'Invalid product id' }));",
+                  "pm.test('No SQL error, password hash or user data in the response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax error|SQLITE_|password|\\$2b\\$|@unimart|stack/i));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "E XSS input tests",
+      "description": "Security tests. The API only returns JSON and never echoes the search text. The website also shows text safely: see \"Check XSS in the browser\" in the guide.",
+      "item": [
+        {
+          "name": "E1 XSS in search: <script>alert(1)</script>",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q=<script>alert(1)</script>",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "<script>alert(1)</script>"
+                }
+              ]
+            },
+            "description": "q = <script>alert(1)</script> . Expected: 200, JSON only, nothing echoed back, no products."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON, not HTML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('nosniff header is set', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "pm.test('Content-Type is NOT text/html, so a browser will not run it', () => pm.expect(pm.response.headers.get('Content-Type')).to.not.include('text/html'));",
+                  "pm.test('The input is not echoed back in the response', () => pm.expect(pm.response.text()).to.not.match(/<script|alert\\(1\\)|onerror/i));",
+                  "pm.test('No products match (text is searched literally)', () => pm.expect(pm.response.json().products).to.have.lengthOf(0));",
+                  "pm.test('Content-Security-Policy header is present', () => pm.expect(pm.response.headers.has('Content-Security-Policy')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E2 XSS in search: image onerror",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q=\"><img src=x onerror=alert(1)>",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "\"><img src=x onerror=alert(1)>"
+                }
+              ]
+            },
+            "description": "q = \"><img src=x onerror=alert(1)> . Expected: the same safe result as E1."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON, not HTML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('nosniff header is set', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "pm.test('Content-Type is NOT text/html, so a browser will not run it', () => pm.expect(pm.response.headers.get('Content-Type')).to.not.include('text/html'));",
+                  "pm.test('The input is not echoed back in the response', () => pm.expect(pm.response.text()).to.not.match(/<script|alert\\(1\\)|onerror/i));",
+                  "pm.test('No products match (text is searched literally)', () => pm.expect(pm.response.json().products).to.have.lengthOf(0));",
+                  "pm.test('Content-Security-Policy header is present', () => pm.expect(pm.response.headers.has('Content-Security-Policy')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E3 XSS in the product id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/<script>",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "<script>"
+              ]
+            },
+            "description": "GET /api/products/<script> . Expected: 400 JSON error that does not echo the text."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Response is JSON, not HTML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('nosniff header is set', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "pm.test('The input is not echoed back', () => pm.expect(pm.response.text()).to.not.match(/<script|script/i));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "F Long and invalid input tests",
+      "description": "Validation tests. A search may be at most 100 characters of plain text.",
+      "item": [
+        {
+          "name": "F1 Search with 101 characters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q={{q101}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{q101}}"
+                }
+              ]
+            },
+            "description": "101 letters \"a\". One more than the limit. Expected: 400 {\"error\":\"Search must be plain text of at most 100 characters\"}."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('q101', 'a'.repeat(101));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Clear validation message', () => pm.expect(pm.response.json()).to.eql({ error: 'Search must be plain text of at most 100 characters' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F2 Search with exactly 100 characters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q={{q100}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{q100}}"
+                }
+              ]
+            },
+            "description": "100 letters \"a\" is the longest allowed search. Expected: 200 (no products match)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('q100', 'a'.repeat(100));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('No products match', () => pm.expect(pm.response.json().products).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F3 Excessively long search (5000 characters)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q={{q5000}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{q5000}}"
+                }
+              ]
+            },
+            "description": "5000 letters \"a\". Expected: 400, rejected before it reaches the database."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('q5000', 'a'.repeat(5000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Clear validation message', () => pm.expect(pm.response.json().error).to.include('at most 100 characters'));",
+                  "pm.test('No SQL error, password hash or user data in the response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax error|SQLITE_|password|\\$2b\\$|@unimart|stack/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F4 Search sent twice (?q=a&q=b)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q=a&q=b",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "a"
+                },
+                {
+                  "key": "q",
+                  "value": "b"
+                }
+              ]
+            },
+            "description": "The same parameter twice becomes a list, not text. Expected: 400."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Validation message', () => pm.expect(pm.response.json().error).to.include('plain text'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F5 Search with a null byte (%00)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q=a%00b",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "a%00b"
+                }
+              ]
+            },
+            "description": "Control characters are not plain text. Expected: 400."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Validation message', () => pm.expect(pm.response.json().error).to.include('plain text'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "G Search rate limiting",
+      "description": "Run LAST of the search tests. The limit is 30 searches per minute per address. After this folder, wait 1 minute (or restart the backend) before searching again or re-running the collection.",
+      "item": [
+        {
+          "name": "G1 Search flood returns 429",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?q=flood",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "flood"
+                }
+              ]
+            },
+            "description": "Before this request is sent, a script sends 35 quick searches, so this request is over the limit. Expected: 429 {\"error\":\"Too many requests. Try again later.\"} with rate limit headers."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sends 35 searches one after another, then Postman sends the real request below.",
+                  "const url = pm.variables.get('baseUrl') + '/api/products?q=flood';",
+                  "let sent = 0;",
+                  "function next() {",
+                  "  if (sent >= 35) return;",
+                  "  sent++;",
+                  "  pm.sendRequest({ url: url, method: 'GET' }, () => next());",
+                  "}",
+                  "next();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 429 Too Many Requests', () => pm.response.to.have.status(429));",
+                  "pm.test('Friendly JSON message', () => pm.expect(pm.response.json()).to.eql({ error: 'Too many requests. Try again later.' }));",
+                  "pm.test('Rate limit headers are present', () => {",
+                  "  pm.expect(pm.response.headers.has('Retry-After')).to.be.true;",
+                  "  pm.expect(pm.response.headers.has('RateLimit')).to.be.true;",
+                  "});",
+                  "pm.test('No product data is returned', () => pm.expect(pm.response.text()).to.not.include('products'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "G2 Product details use a separate limit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "GET /api/products/{{productId}} straight after the flood. Expected: 200, because product details have their own, larger limit (120 per minute)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "H Invalid product ID tests",
+      "description": "Negative and validation tests for GET /api/products/:id.",
+      "item": [
+        {
+          "name": "H1 Product that does not exist",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{missingProductId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{missingProductId}}"
+              ]
+            },
+            "description": "GET /api/products/{{missingProductId}} (999999). Expected: 404 {\"error\":\"Product not found\"}."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error message is Product not found', () => pm.expect(pm.response.json()).to.eql({ error: 'Product not found' }));",
+                  "pm.test('Response is JSON, not HTML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('nosniff header is set', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "pm.test('No SQL error, password hash or user data in the response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax error|SQLITE_|password|\\$2b\\$|@unimart|stack/i));",
+                  "pm.collectionVariables.set('notFoundBody', pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H2 Inactive (hidden) product looks the same as a missing one",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{hiddenProductId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{hiddenProductId}}"
+              ]
+            },
+            "description": "GET /api/products/{{hiddenProductId}} (the hidden demo product, id 7 in a fresh database). Expected: 404 with the SAME body as H1, so nobody can discover hidden products."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error message is Product not found', () => pm.expect(pm.response.json()).to.eql({ error: 'Product not found' }));",
+                  "pm.test('Response is JSON, not HTML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('nosniff header is set', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "pm.test('No SQL error, password hash or user data in the response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax error|SQLITE_|password|\\$2b\\$|@unimart|stack/i));",
+                  "pm.test('Same response as a product that does not exist', () => pm.expect(pm.response.text()).to.eql(pm.collectionVariables.get('notFoundBody')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H3 Id is text (abc)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "abc"
+              ]
+            },
+            "description": "GET /api/products/abc. Expected: 400 {\"error\":\"Invalid product id\"}."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error message is Invalid product id', () => pm.expect(pm.response.json()).to.eql({ error: 'Invalid product id' }));",
+                  "pm.test('Response is JSON, not HTML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('nosniff header is set', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "pm.test('No SQL error, password hash or user data in the response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax error|SQLITE_|password|\\$2b\\$|@unimart|stack/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H4 Id is zero",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "0"
+              ]
+            },
+            "description": "GET /api/products/0. Expected: 400."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error message is Invalid product id', () => pm.expect(pm.response.json()).to.eql({ error: 'Invalid product id' }));",
+                  "pm.test('Response is JSON, not HTML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('nosniff header is set', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "pm.test('No SQL error, password hash or user data in the response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax error|SQLITE_|password|\\$2b\\$|@unimart|stack/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H5 Id is negative",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "-1"
+              ]
+            },
+            "description": "GET /api/products/-1. Expected: 400."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error message is Invalid product id', () => pm.expect(pm.response.json()).to.eql({ error: 'Invalid product id' }));",
+                  "pm.test('Response is JSON, not HTML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('nosniff header is set', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "pm.test('No SQL error, password hash or user data in the response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax error|SQLITE_|password|\\$2b\\$|@unimart|stack/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H6 Id is a decimal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/1.5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "1.5"
+              ]
+            },
+            "description": "GET /api/products/1.5. Expected: 400."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error message is Invalid product id', () => pm.expect(pm.response.json()).to.eql({ error: 'Invalid product id' }));",
+                  "pm.test('Response is JSON, not HTML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('nosniff header is set', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "pm.test('No SQL error, password hash or user data in the response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax error|SQLITE_|password|\\$2b\\$|@unimart|stack/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H7 Id is far too large",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/99999999999999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "99999999999999999999"
+              ]
+            },
+            "description": "GET /api/products/99999999999999999999. Expected: 400 (not a server error)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error message is Invalid product id', () => pm.expect(pm.response.json()).to.eql({ error: 'Invalid product id' }));",
+                  "pm.test('Response is JSON, not HTML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('nosniff header is set', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "pm.test('No SQL error, password hash or user data in the response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax error|SQLITE_|password|\\$2b\\$|@unimart|stack/i));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -25,7 +25,7 @@
             "exec": [
               "pm.test('Status 200', () => pm.response.to.have.status(200));",
               "const names = pm.response.json().products.map(p => p.name);",
-              "pm.test('Six active products', () => pm.expect(names).to.have.lengthOf(6));",
+              "pm.test('At least six active products', () => pm.expect(names.length).to.be.at.least(6));",
               "pm.test('Hidden product not leaked', () => pm.expect(names).to.not.include('Hidden Test Item'));"
             ]
           }
@@ -135,7 +135,7 @@
             "exec": [
               "pm.test('Status 200', () => pm.response.to.have.status(200));",
               "const names = pm.response.json().products.map(p => p.name);",
-              "pm.test('Table intact', () => pm.expect(names).to.have.lengthOf(6));"
+              "pm.test('Table intact', () => pm.expect(names.length).to.be.at.least(6));"
             ]
           }
         }

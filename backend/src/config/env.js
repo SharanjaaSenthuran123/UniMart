@@ -16,5 +16,6 @@ export const config = {
   allowedOrigins: ['https://localhost:5173', 'https://localhost:3000', 'https://127.0.0.1:3000'],
   tlsKeyFile: path.join(backendDir, 'certs', 'key.pem'),
   tlsCertFile: path.join(backendDir, 'certs', 'cert.pem'),
+  productImagesDir: path.join(backendDir, 'public', 'product-images'),
   databaseFile: path.resolve(backendDir, process.env.DATABASE_FILE || './data/unimart.db'),
 };

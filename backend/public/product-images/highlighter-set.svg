@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="600" height="450" role="img">
+  <defs><linearGradient id="bg-highlighter-set" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fef9c3"/><stop offset="1" stop-color="#fde68a"/></linearGradient></defs>
+  <rect width="600" height="450" fill="url(#bg-highlighter-set)"/>
+  <ellipse cx="300" cy="395" rx="150" ry="16" fill="#0f172a" opacity="0.12"/>
+  <g>  <rect x="150" y="120" width="46" height="240" rx="12" fill="#fde047" />  <rect x="150" y="90" width="46" height="50" rx="10" fill="#334155" />  <rect x="158" y="180" width="30" height="8" rx="4" fill="#ffffff" opacity="0.55"/></g>
+  <g>  <rect x="212" y="120" width="46" height="240" rx="12" fill="#86efac" />  <rect x="212" y="90" width="46" height="50" rx="10" fill="#334155" />  <rect x="220" y="180" width="30" height="8" rx="4" fill="#ffffff" opacity="0.55"/></g>
+  <g>  <rect x="274" y="120" width="46" height="240" rx="12" fill="#f9a8d4" />  <rect x="274" y="90" width="46" height="50" rx="10" fill="#334155" />  <rect x="282" y="180" width="30" height="8" rx="4" fill="#ffffff" opacity="0.55"/></g>
+  <g>  <rect x="336" y="120" width="46" height="240" rx="12" fill="#93c5fd" />  <rect x="336" y="90" width="46" height="50" rx="10" fill="#334155" />  <rect x="344" y="180" width="30" height="8" rx="4" fill="#ffffff" opacity="0.55"/></g>
+  <g>  <rect x="398" y="120" width="46" height="240" rx="12" fill="#fdba74" />  <rect x="398" y="90" width="46" height="50" rx="10" fill="#334155" />  <rect x="406" y="180" width="30" height="8" rx="4" fill="#ffffff" opacity="0.55"/></g>
+</svg>

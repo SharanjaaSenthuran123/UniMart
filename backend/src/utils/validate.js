@@ -27,3 +27,30 @@ export function cleanSearch(value) {
   if (/\p{Cc}/u.test(value)) return null; // control characters, such as a null byte
   return value.trim();
 }
+
+// Why a search was refused ('not_text', 'too_long', 'control_chars'), or null if it is fine.
+// Used for the security log, which records the reason but never the text itself.
+export function searchProblem(value) {
+  if (value === undefined) return null;
+  if (typeof value !== 'string') return 'not_text';
+  if (value.length > MAX_SEARCH_LENGTH) return 'too_long';
+  if (/\p{Cc}/u.test(value)) return 'control_chars';
+  return null;
+}
+
+// Spots text that looks like an attack so it can be logged. Only the kind is returned,
+// never the text. The search is safe either way, because input is bound as data.
+export function suspiciousKind(text) {
+  if (/<\s*\/?\s*(script|img|iframe|svg|object)|javascript:|\bon\w+\s*=/i.test(text)) return 'script_pattern';
+  if (/['"]\s*(or|and)\s|\bunion\b.*\bselect\b|;\s*(drop|delete|insert|update)\b|--|\/\*/i.test(text)) {
+    return 'sql_pattern';
+  }
+  return null;
+}
+
+// Product IDs are whole numbers from 1 to 999999999 with no sign, spaces or decimals.
+// Returns the number, or null if the text is not a valid ID.
+export function cleanProductId(value) {
+  return typeof value === 'string' && /^[1-9]\d{0,8}$/.test(value) ? Number(value) : null;
+}
+

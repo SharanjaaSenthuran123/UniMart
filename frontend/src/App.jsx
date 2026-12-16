@@ -3,6 +3,7 @@ import { Link, Route, Routes } from 'react-router-dom';
 import { api } from './api.js';
 import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
+import ProductDetail from './pages/ProductDetail.jsx';
 import Register from './pages/Register.jsx';
 
 export default function App() {
@@ -40,6 +41,7 @@ export default function App() {
       <main className="container">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/login" element={<Login onLogin={setUser} />} />
           <Route path="/register" element={<Register />} />
           <Route path="*" element={<p>Page not found.</p>} />

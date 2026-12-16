@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { logSecurityEvent } from '../utils/securityLog.js';
 
 function limiter({ limit, windowMs = 15 * 60 * 1000, ...options }) {
@@ -23,3 +23,5 @@ export const loginLimiter = limiter({ limit: 20, skipSuccessfulRequests: true })
 export const registerLimiter = limiter({ limit: 10 });
 // 30 product searches per minute per address (AC-01).
 export const searchLimiter = limiter({ limit: 30, windowMs: 60 * 1000 });
+// Product detail pages: more generous than search, but still limited (120 per minute per address).
+export const productLimiter = limiter({ limit: 120, windowMs: 60 * 1000 });

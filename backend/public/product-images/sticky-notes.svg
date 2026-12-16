@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="600" height="450" role="img">
+  <defs><linearGradient id="bg-sticky-notes" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fae8ff"/><stop offset="1" stop-color="#f5d0fe"/></linearGradient></defs>
+  <rect width="600" height="450" fill="url(#bg-sticky-notes)"/>
+  <ellipse cx="300" cy="395" rx="150" ry="16" fill="#0f172a" opacity="0.12"/>
+  <rect x="190" y="150" width="200" height="200" rx="8" fill="#93c5fd" />
+  <rect x="215" y="125" width="200" height="200" rx="8" fill="#f9a8d4" />
+  <rect x="240" y="100" width="200" height="200" rx="8" fill="#fde047" />
+  <rect x="262" y="135" width="150" height="7" rx="3" fill="#a16207" opacity="0.45"/>
+  <rect x="262" y="161" width="150" height="7" rx="3" fill="#a16207" opacity="0.45"/>
+  <rect x="262" y="187" width="150" height="7" rx="3" fill="#a16207" opacity="0.45"/>
+  <rect x="262" y="213" width="90" height="7" rx="3" fill="#a16207" opacity="0.45"/>
+</svg>

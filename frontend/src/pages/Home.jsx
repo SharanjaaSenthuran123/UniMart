@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-
-const formatPrice = (cents) => `Rs. ${(cents / 100).toFixed(2)}`;
+import ProductCard from '../components/ProductCard.jsx';
+import { MAX_SEARCH_LENGTH, searchError } from '../format.js';
 
 export default function Home() {
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
   const [products, setProducts] = useState([]);
   const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(true);
 
   // Searches only when the form is submitted, not on every key press.
@@ -30,36 +31,56 @@ export default function Home() {
 
   function handleSubmit(event) {
     event.preventDefault();
-    setQuery(input.trim());
+    const text = input.trim();
+    const problem = searchError(text);
+    setFormError(problem);
+    if (!problem) setQuery(text); // an empty search shows the whole catalogue
+  }
+
+  function clearSearch() {
+    setInput('');
+    setFormError('');
+    setQuery('');
   }
 
   return (
     <>
-      <h1>Products</h1>
-      <form className="search" onSubmit={handleSubmit}>
-        <input
-          aria-label="Search products"
-          placeholder="Search products"
-          value={input}
-          maxLength={100}
-          onChange={(e) => setInput(e.target.value)}
-        />
-        <button>Search</button>
-      </form>
+      <section className="hero">
+        <h1>Campus essentials, delivered</h1>
+        <p>Stationery, tech and everyday gear for university life.</p>
+        <form className="search" onSubmit={handleSubmit} role="search">
+          <input
+            aria-label="Search products"
+            placeholder="Search products by name"
+            value={input}
+            maxLength={MAX_SEARCH_LENGTH}
+            onChange={(e) => setInput(e.target.value)}
+          />
+          <button>Search</button>
+          {(query || input) && (
+            <button type="button" className="secondary" onClick={clearSearch}>
+              Clear
+            </button>
+          )}
+        </form>
+        {formError && <p className="error" role="alert">{formError}</p>}
+      </section>
 
-      {/* React escapes text placed in {}, so markup is shown, never run. */}
-      {query && <p>Results for “{query}”</p>}
-      {error && <p className="error">{error}</p>}
-      {!loading && !error && products.length === 0 && <p>No products found.</p>}
+      <div className="status" aria-live="polite">
+        {/* React escapes text placed in {}, so markup is shown, never run. */}
+        {query && !error && !loading && (
+          <p>
+            {products.length} {products.length === 1 ? 'result' : 'results'} for “{query}”
+          </p>
+        )}
+        {loading && <p>Loading products…</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+        {!loading && !error && products.length === 0 && <p>No products found.</p>}
+      </div>
 
-      <div className="grid">
+      <div className="grid" aria-busy={loading}>
         {products.map((p) => (
-          <article className="card" key={p.id}>
-            <h2>{p.name}</h2>
-            <p>{p.description}</p>
-            <strong>{formatPrice(p.price_cents)}</strong>
-            <small>{p.stock > 0 ? `${p.stock} in stock` : 'Out of stock'}</small>
-          </article>
+          <ProductCard product={p} key={p.id} />
         ))}
       </div>
     </>

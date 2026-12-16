@@ -1,0 +1,25 @@
+{
+  "id": "b7a0c1de-5e1f-4c1a-9a53-0a1f6d2c7e11",
+  "name": "UniMart Local",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:3000",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "hiddenProductId",
+      "value": "7",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "missingProductId",
+      "value": "999999",
+      "type": "default",
+      "enabled": true
+    }
+  ],
+  "_postman_variable_scope": "environment"
+}
