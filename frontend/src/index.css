@@ -11,3 +11,9 @@ label { display: grid; gap: 0.25rem; }
 input { padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; font: inherit; }
 button { padding: 0.5rem 1rem; border: 0; border-radius: 4px; background: #1d4ed8; color: #fff; font: inherit; cursor: pointer; }
 .error { color: #b91c1c; margin: 0; }
+.search { display: flex; gap: 0.5rem; }
+.search input { flex: 1; min-width: 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.card { display: grid; gap: 0.5rem; align-content: start; padding: 1rem; background: #fff; border: 1px solid #e5e5e5; border-radius: 6px; }
+.card h2, .card p { margin: 0; }
+.card h2 { font-size: 1.1rem; }

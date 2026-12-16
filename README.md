@@ -40,6 +40,9 @@ Turn off Settings > General > SSL certificate verification (turn it on again aft
 Enter the seed passwords in the collection variables (do not commit an export containing them).
 Restart the backend, then run the whole collection in order. `npm run events` shows the security log.
 
+Search tests: import `documentation/unimart-search.postman_collection.json`, wait one minute after any
+earlier searches, then run the collection in order. The last request triggers the rate limit.
+
 ## Known limitations
 - Sessions and login locks are kept in memory and reset when the backend restarts.
 - Registration refuses an email that is already in use, which reveals that it exists. Rate limiting slows this down.

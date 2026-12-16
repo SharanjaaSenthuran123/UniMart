@@ -1,0 +1,279 @@
+{
+  "info": {
+    "name": "UniMart Phase 3 - Search",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 List products",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/products"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const names = pm.response.json().products.map(p => p.name);",
+              "pm.test('Six active products', () => pm.expect(names).to.have.lengthOf(6));",
+              "pm.test('Hidden product not leaked', () => pm.expect(names).to.not.include('Hidden Test Item'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Normal search",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/products?q=calculator"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const names = pm.response.json().products.map(p => p.name);",
+              "pm.test('Finds the calculator', () => pm.expect(names).to.eql(['Scientific Calculator']));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 MC-01 SQL injection OR 1=1",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/products?q=%27%20OR%201%3D1%20--"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const names = pm.response.json().products.map(p => p.name);",
+              "pm.test('No rows returned', () => pm.expect(names).to.have.lengthOf(0));",
+              "pm.test('Hidden product not leaked', () => pm.expect(names).to.not.include('Hidden Test Item'));",
+              "pm.test('No SQL or user data in response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax|password|\\$2b\\$|@unimart/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 MC-01 SQL injection UNION",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/products?q=%27%20UNION%20SELECT%201%2Cemail%2Cpassword_hash%2C1%2C1%20FROM%20users%20--"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const names = pm.response.json().products.map(p => p.name);",
+              "pm.test('No rows returned', () => pm.expect(names).to.have.lengthOf(0));",
+              "pm.test('No SQL or user data in response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax|password|\\$2b\\$|@unimart/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 MC-01 SQL injection DROP TABLE",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/products?q=%27%3B%20DROP%20TABLE%20products%3B%20--"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const names = pm.response.json().products.map(p => p.name);",
+              "pm.test('No rows returned', () => pm.expect(names).to.have.lengthOf(0));",
+              "pm.test('No SQL or user data in response', () => pm.expect(pm.response.text()).to.not.match(/sqlite|syntax|password|\\$2b\\$|@unimart/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Products still exist",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/products"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const names = pm.response.json().products.map(p => p.name);",
+              "pm.test('Table intact', () => pm.expect(names).to.have.lengthOf(6));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 LIKE wildcard is literal",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/products?q=%25"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const names = pm.response.json().products.map(p => p.name);",
+              "pm.test('No rows returned', () => pm.expect(names).to.have.lengthOf(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 XSS input is treated as text",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/products?q=%3Cscript%3Ealert%28%27xss%27%29%3C%2Fscript%3E"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const names = pm.response.json().products.map(p => p.name);",
+              "pm.test('No rows returned', () => pm.expect(names).to.have.lengthOf(0));",
+              "pm.test('JSON, not HTML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "pm.test('Input not reflected', () => pm.expect(pm.response.text()).to.not.include('<script>'));",
+              "pm.test('nosniff set', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Search over 100 characters",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/products?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Repeated q parameter",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/products?q=a&q=b"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Null byte",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/products?q=abc%00"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 AC-01 Search flood",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/products?q=pen"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Sends 30 searches first, so this request is over the limit.",
+              "const url = pm.collectionVariables.get('baseUrl') + '/api/products?q=pen';",
+              "for (let i = 0; i < 30; i++) pm.sendRequest(url, () => {});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 429', () => pm.response.to.have.status(429));",
+              "pm.test('Retry-After present', () => pm.response.to.have.header('Retry-After'));",
+              "pm.test('Friendly message', () => pm.expect(pm.response.json().error).to.include('Too many requests'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
