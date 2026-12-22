@@ -59,3 +59,72 @@ export const MAX_QUANTITY = 20;
 // A real JSON whole number only: "2", 1.5, 0 and -1 are all refused.
 export const cleanQuantity = (value) =>
   Number.isInteger(value) && value >= 1 && value <= MAX_QUANTITY ? value : null;
+
+export const ALLOWED_CATEGORIES = ['Stationery', 'Electronics', 'Accessories', 'General'];
+export const ALLOWED_ORDER_STATUSES = ['CONFIRMED', 'CANCELLED'];
+const IMAGE_FILE_PATTERN = /^[a-z0-9][a-z0-9.-]{0,99}$/;
+
+export function cleanCategory(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return ALLOWED_CATEGORIES.includes(trimmed) ? trimmed : null;
+}
+
+export function cleanImageFile(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return IMAGE_FILE_PATTERN.test(trimmed) && !trimmed.includes('..') ? trimmed : undefined;
+}
+
+export function cleanOrderStatus(value) {
+  if (typeof value !== 'string') return null;
+  const status = value.trim().toUpperCase();
+  return ALLOWED_ORDER_STATUSES.includes(status) ? status : null;
+}
+
+export function cleanProductInput(body) {
+  const name = typeof body?.name === 'string' ? body.name.trim() : '';
+  const description = typeof body?.description === 'string' ? body.description.trim() : '';
+  const category = cleanCategory(body?.category ?? 'General');
+  const priceCents = body?.price_cents;
+  const stock = body?.stock;
+  const imageFile = cleanImageFile(body?.image_file);
+  const isActiveRaw = body?.is_active;
+
+  if (name.length < 1 || name.length > 100) {
+    return { error: 'Product name must be 1 to 100 characters' };
+  }
+  if (description.length > 500) {
+    return { error: 'Description must be at most 500 characters' };
+  }
+  if (!category) {
+    return { error: `Category must be one of: ${ALLOWED_CATEGORIES.join(', ')}` };
+  }
+  if (!Number.isInteger(priceCents) || priceCents <= 0 || priceCents > 100_000_000) {
+    return { error: 'Price must be a positive whole number of cents' };
+  }
+  if (!Number.isInteger(stock) || stock < 0 || stock > 100_000) {
+    return { error: 'Stock must be a whole number from 0 to 100000' };
+  }
+  if (imageFile === undefined) {
+    return { error: 'Invalid image file name' };
+  }
+  const isActive = isActiveRaw === undefined ? 1 : isActiveRaw === true || isActiveRaw === 1 ? 1 : isActiveRaw === false || isActiveRaw === 0 ? 0 : null;
+  if (isActive === null) {
+    return { error: 'Active flag must be true/false or 1/0' };
+  }
+
+  return {
+    value: {
+      name,
+      description,
+      category,
+      price_cents: priceCents,
+      stock,
+      image_file: imageFile,
+      is_active: isActive,
+    },
+  };
+}

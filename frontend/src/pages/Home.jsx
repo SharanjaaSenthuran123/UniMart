@@ -1,88 +1,119 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import ProductCard from '../components/ProductCard.jsx';
-import { MAX_SEARCH_LENGTH, searchError } from '../format.js';
+import { CATEGORIES } from '../format.js';
 
 export default function Home() {
-  const [input, setInput] = useState('');
-  const [query, setQuery] = useState('');
   const [products, setProducts] = useState([]);
-  const [error, setError] = useState('');
-  const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  // Searches only when the form is submitted, not on every key press.
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError('');
-    api(`/products?q=${encodeURIComponent(query)}`)
-      .then((data) => !cancelled && setProducts(data.products))
-      .catch((err) => {
-        if (cancelled) return;
-        setProducts([]);
-        setError(err.message);
+    api('/products')
+      .then((data) => {
+        if (!cancelled) setProducts(data.products);
       })
-      .finally(() => !cancelled && setLoading(false));
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
-  }, [query]);
+  }, []);
 
-  function handleSubmit(event) {
-    event.preventDefault();
-    const text = input.trim();
-    const problem = searchError(text);
-    setFormError(problem);
-    if (!problem) setQuery(text); // an empty search shows the whole catalogue
-  }
-
-  function clearSearch() {
-    setInput('');
-    setFormError('');
-    setQuery('');
-  }
+  const featured = products.filter((p) => p.stock > 0).slice(0, 4);
+  const activeCount = products.length;
+  const inStockCount = products.filter((p) => p.stock > 0).length;
 
   return (
     <>
-      <section className="hero">
-        <h1>Campus essentials, delivered</h1>
-        <p>Stationery, tech and everyday gear for university life.</p>
-        <form className="search" onSubmit={handleSubmit} role="search">
-          <input
-            aria-label="Search products"
-            placeholder="Search products by name"
-            value={input}
-            maxLength={MAX_SEARCH_LENGTH}
-            onChange={(e) => setInput(e.target.value)}
-          />
-          <button>Search</button>
-          {(query || input) && (
-            <button type="button" className="secondary" onClick={clearSearch}>
-              Clear
-            </button>
-          )}
-        </form>
-        {formError && <p className="error" role="alert">{formError}</p>}
+      <section className="hero-banner">
+        <div>
+          <span className="hero-eyebrow">University Campus Store</span>
+          <h1>Campus essentials, delivered fast</h1>
+          <p>
+            Shop curated stationery, study electronics, and everyday gear built for student life.
+            Simple ordering, clear stock availability, and fair campus prices.
+          </p>
+          <div className="hero-actions">
+            <Link to="/products" className="btn btn-hero-light">Shop Catalogue</Link>
+            <a href="#categories" className="btn btn-hero-ghost">Browse Categories</a>
+          </div>
+        </div>
+        <div className="hero-highlights">
+          <div className="hero-stat">
+            <strong>{loading ? '—' : activeCount}</strong>
+            <span>Products</span>
+          </div>
+          <div className="hero-stat">
+            <strong>{loading ? '—' : inStockCount}</strong>
+            <span>In Stock</span>
+          </div>
+          <div className="hero-stat">
+            <strong>{CATEGORIES.length - 1}</strong>
+            <span>Categories</span>
+          </div>
+        </div>
       </section>
 
-      <div className="status" aria-live="polite">
-        {/* React escapes text placed in {}, so markup is shown, never run. */}
-        {query && !error && !loading && (
-          <p>
-            {products.length} {products.length === 1 ? 'result' : 'results'} for “{query}”
-          </p>
-        )}
-        {loading && <p>Loading products…</p>}
-        {error && <p className="error" role="alert">{error}</p>}
-        {!loading && !error && products.length === 0 && <p>No products found.</p>}
-      </div>
+      <section className="section" id="categories">
+        <div className="section-header">
+          <div>
+            <h2>Shop by category</h2>
+            <p>Jump straight to what you need for lectures and labs.</p>
+          </div>
+          <Link to="/products" className="btn btn-sm btn-outline">View all products →</Link>
+        </div>
+        <div className="category-grid">
+          {CATEGORIES.filter((c) => c.name !== 'General').map((cat) => (
+            <Link
+              key={cat.name}
+              to={`/products?category=${encodeURIComponent(cat.name)}`}
+              className="category-card"
+            >
+              <span className="category-icon" aria-hidden="true">{cat.icon}</span>
+              <div>
+                <h3>{cat.label}</h3>
+                <p>{cat.description}</p>
+              </div>
+            </Link>
+          ))}
+          <Link to="/products" className="category-card">
+            <span className="category-icon" aria-hidden="true">🛍️</span>
+            <div>
+              <h3>All Products</h3>
+              <p>Browse every item available in UniMart</p>
+            </div>
+          </Link>
+        </div>
+      </section>
 
-      <div className="grid" aria-busy={loading}>
-        {products.map((p) => (
-          <ProductCard product={p} key={p.id} />
-        ))}
-      </div>
+      <section className="section">
+        <div className="section-header">
+          <div>
+            <h2>Featured products</h2>
+            <p>Popular in-stock essentials picked from the catalogue.</p>
+          </div>
+          <Link to="/products" className="btn btn-sm btn-outline">Full catalogue →</Link>
+        </div>
+
+        {loading && <p className="muted">Loading featured products…</p>}
+        {error && <p className="alert alert-error" role="alert">{error}</p>}
+        {!loading && !error && featured.length === 0 && (
+          <p className="muted">No featured products available right now.</p>
+        )}
+
+        <div className="grid">
+          {featured.map((p) => (
+            <ProductCard product={p} key={p.id} />
+          ))}
+        </div>
+      </section>
     </>
   );
 }

@@ -3,7 +3,7 @@ import { cleanProductId, cleanQuantity, MAX_QUANTITY } from '../utils/validate.j
 
 // Every query is filtered by req.user.id, which comes from the session only.
 const listItems = db.prepare(`
-  SELECT c.product_id, p.name, c.quantity, p.price_cents AS unit_price_cents, p.stock, p.is_active
+  SELECT c.product_id, p.name, c.quantity, p.price_cents AS unit_price_cents, p.stock, p.is_active, p.image_file
   FROM cart_items c JOIN products p ON p.id = c.product_id
   WHERE c.user_id = ? ORDER BY p.name`);
 const findProduct = db.prepare('SELECT stock FROM products WHERE id = ? AND is_active = 1');
@@ -14,8 +14,9 @@ const saveItem = db.prepare(`
 const deleteItem = db.prepare('DELETE FROM cart_items WHERE user_id = ? AND product_id = ?');
 
 export function readCart(userId) {
-  const items = listItems.all(userId).map(({ is_active, ...item }) => ({
+  const items = listItems.all(userId).map(({ is_active, image_file, ...item }) => ({
     ...item,
+    image_url: image_file ? `/api/product-images/${image_file}` : null,
     subtotal_cents: item.unit_price_cents * item.quantity,
     available: is_active === 1 && item.stock >= item.quantity,
   }));
